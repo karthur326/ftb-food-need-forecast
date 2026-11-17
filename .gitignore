@@ -9,6 +9,3 @@ data/
 *.csv
 *.parquet
 
-# Power BI: keep PBIP source folders, ignore local cache and binary exports
-*.pbix
-**/.pbi/cache.abf

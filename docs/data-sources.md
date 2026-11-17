@@ -50,7 +50,7 @@ Everything is an annual snapshot. There is no monthly or weekly series.
    attributing meals to the hub's tract overstates local reach and double counts. Ask FTB.
 4. **Dirty text:** city misspellings ("Iverness", "Ingles"). Use ZIP and GEOID for geography, never city.
 5. **Types:** `GEOID`, `ZIP`, `ZIP_CODE` and FIPS are FLOAT. Cast to text (zero-padded) in SILVER/GOLD views.
-   Florida values happen to be safe in float today, but this will bite on joins and in Power BI.
+   Florida values happen to be safe in float today, but this will bite on joins and in the front end.
 6. **Agency to tract join works:** agency `GEOID_AGENCES` is an 11-digit tract GEOID (e.g. 12017950500).
 
 ## Agency totals by county (period unknown)
