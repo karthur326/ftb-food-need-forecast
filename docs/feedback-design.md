@@ -1,63 +1,29 @@
-# Forecast accuracy feedback (DRAFT)
+# Accuracy feedback and tracking
 
-Ask from FTB: let staff pick an area (county, ZIP or tract) and say "the forecast for 2027 was about 4% too low".
-The mockup (`mockup/food-need-forecast-map-v2.html`) shows the form, a log, and a preview of corrections on the map.
-Grain is annual (FTB wants long-term decisions), so feedback covers a range of calendar years.
+## Two separate measures
 
-## Principles
+1. **Measured accuracy:** each saved forecast compared with the published figure once it exists
+   (`app/report.py`). Compared against a "no-change" guess (repeat the last published value), so FTB can see
+   whether the model adds anything. Expected scoring dates: 2025 in spring or summer 2027, 2026 about mid-2028,
+   2027 about mid-2029. The 2026 edition (2024 data) came out July 28, 2026. It is reported as the last one built on
+   USDA survey data, so later figures may use a different method: check this before comparing them with the forecast.
+2. **Staff feedback:** "reality was about 4% higher than the 2027 forecast". A signal, not ground truth. It is
+   shown on the trend chart and listed in the report, and never changes the model or the numbers on screen.
 
-1. **Feedback is a signal, not ground truth.** It is subjective and sparse. It is recorded and reviewed, never
-   fed straight into the model.
-2. **Measure accuracy automatically too.** Once actuals land (for example distribution from the ERP data in
-   BRONZE, rolled up to calendar years) compute forecast vs actual in `FORECAST_ACCURACY`. That is the real accuracy metric; staff feedback
-   explains and supplements it.
-3. **Snapshot what the user saw.** Each row stores the model version and forecast value shown, so later model reruns
-   do not rewrite history.
-4. **Append-only.** The dashboard inserts rows; only the data team changes review columns.
-5. **Hierarchy.** County feedback applies to areas inside the county in the preview. The model team decides whether to
-   reconcile tract, ZIP and county forecasts so they sum consistently.
+The percentage is relative to the forecast: 4% higher than a 15.0% rate means 15.6%, not 19%. The form shows the
+implied rate before saving.
 
-## Data flow
+## Storage
 
-```
-model pipeline --> FTB.GOLD.FORECAST_OUTPUT --> export step or API --> web page (map, trend, table)
-web page: feedback form --> POST /api/feedback --> FTB.GOLD.FORECAST_FEEDBACK
-actuals pipeline --> FTB.GOLD.FORECAST_ACCURACY
-web page reads feedback and accuracy back (log, markers on the trend chart, review view)
-data team reviews: status SUBMITTED -> UNDER_REVIEW -> ACCEPTED / DECLINED
-```
+`feedback/feedback.csv`, one row per entry: id, time, name, model run, level, area id and name, forecast year,
+forecast rate shown, percent difference, implied rate, confidence, basis, note, status. "Withdraw" keeps the row and
+sets `status` to `Withdrawn`. Notes must not contain client details.
 
-Tables and views: `sql/20_forecast_feedback.sql`. County feedback must store the 5-digit county FIPS in `GEO_ID`
-(the mockup stores the county name); the page maps FIPS back to a name.
+Opened as a plain file (no server), the page keeps entries in the browser until downloaded; drop the downloaded file
+into `feedback/` and it is merged by id.
 
-## How the model can use it (after review)
+## Limits
 
-- **Monitoring:** areas and periods where reported and measured error repeatedly agree flag a real bias.
-- **Bias correction:** accepted feedback becomes a multiplicative adjustment or prior for that area and season in the
-  next run, with limits and decay so one report cannot dominate.
-- **Missing drivers:** notes ("shelter closed", "plant layoff") point to features to add.
-- **Not for training targets:** the target stays measured data.
-
-## Implementation options
-
-Current direction: the page is a build output. Whenever the model runs, a build step turns the forecast tables plus
-boundary geometry into one self-contained HTML file (`mockup/v2/build.py` is the prototype). Audience is FTB staff only.
-Hosting is undecided. A static file cannot write to Snowflake by itself, so the feedback form's submit target is the
-open design point:
-
-| Option | Effort | Notes |
-|---|---|---|
-| A. Page posts to a small endpoint (for example FastAPI or a serverless function) that inserts into `FORECAST_FEEDBACK` | Low to medium | Cleanest. Needs somewhere to host the endpoint and a login so `SUBMITTED_BY` is real |
-| B. No backend: page saves entries locally and offers "download feedback file" (JSON/CSV); staff drop it in a shared place; the model pipeline loads it | Low | Works with a plain static file. Manual step, no live shared log |
-| C. Link out to a form (Microsoft Forms) prefilled with area and year | Low | Separate tool; loses the in-page markers unless synced back |
-
-Recommendation: keep the table schema as the contract and make the endpoint a config value in the template (if empty, fall
-back to B). Decide hosting after we know where the model runs.
-
-## Open questions for FTB
-
-- Where will the model run, and where can the generated page (and an endpoint, if any) be hosted? (undecided)
-- Staff only: how do they sign in, so we know who submitted feedback?
-- How often should the data team review it (weekly, monthly)?
-- Is a percentage difference enough, or do staff want to enter an actual number?
-- Should feedback be visible to all dashboard viewers or only staff?
+- `serve.py` is for one computer: no login, name is typed by hand. A shared version needs hosting and sign-in
+  (undecided). `sql/20_forecast_feedback.sql` is a draft of the same record in Snowflake.
+- Back up `feedback/`; it is not in git.

@@ -1,34 +1,53 @@
 # FTB Food Need Forecast Map
 
-Volunteer project (Capital One pro bono cycle) for Feeding Tampa Bay: an interactive
-web page, attached to the forecasting model, that shows projected food insecurity across the Tampa Bay
-area and surrounding counties.
+Volunteer project (Capital One pro bono cycle) for Feeding Tampa Bay: a staff-only web page, attached to the
+forecasting model, showing published and forecast food insecurity by census tract and county for the ten-county
+Tampa Bay area.
 
-## Status
+## Run it
 
-Early. Data audit and mockup stage. Nothing here is production.
+Needs Python 3 only, nothing to install.
+
+```bash
+python3 app/serve.py
+```
+
+Open the address it prints (port 8000, or the next free one). Feedback saves to `feedback/feedback.csv`; the accuracy report is at `/report`.
+
+| Command | Result |
+|---|---|
+| `python3 app/build.py` | `output/forecast_map.html`, a single file that opens without a server (feedback is then downloaded by hand) |
+| `python3 app/report.py` | `output/accuracy_report.html` and `output/accuracy_detail.csv` |
+
+## Data folders
+
+`model_runs/` and `actuals/` are tracked in git; `feedback/` and `output/` are not.
+
+| Folder | What |
+|---|---|
+| `model_runs/<YYYY-MM-DD>/` | `county.csv` and `tract.csv` from one model run. **Add a new folder for each run; never overwrite an old one**, because it is the record the forecast is scored against |
+| `actuals/` | Optional newer published figures, same columns as the model files with `record_type` = `actual` |
+| `feedback/` | Staff feedback. Back this up; git does not. Downloaded feedback files also go here |
+| `output/` | Built pages and reports (safe to delete) |
+
+A fresh clone has the model runs but no feedback: copy `feedback/` over yourself.
+
+## Next year
+
+1. When the 2025 published figures arrive, add them (a new model run, or files in `actuals/`).
+2. Run `python3 app/report.py`.
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `mockup/food-need-forecast-map-v2.html` | Current mockup: tract (default), ZIP and county views, accuracy feedback form. **Fake data.** Hidden geography switch: Shift+G or `?geo=tract|zip|county`. Built by `mockup/v2/build.py` |
-| `mockup/` (other files) | Earlier county-only and ZIP-only mockups, kept for history |
-| `docs/data-sources.md` | What we know (and don't) about each data source |
-| `docs/forecast-output-contract.md` | Proposed table the model writes and the web page reads |
-| `docs/feedback-design.md` | How staff accuracy feedback is captured, stored and used (draft) |
-| `sql/` | Snowflake exploration queries and DDL for the forecast output and reporting role |
-| `pipelines/` | Python ingestion stubs (NetSuite, 211, public data) |
-
-## Setup
-
-```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env   # then fill in
-```
+| `app/` | Page template, build, local server, report, map boundaries (`geo.json`, public Census data) |
+| `docs/model-output.md` | Structure of the model files and open questions for the modeller |
+| `docs/feedback-design.md` | How feedback and accuracy tracking work |
+| `docs/data-sources.md` | What we know about each data source |
+| `docs/forecast-output-contract.md`, `sql/` | Draft Snowflake versions of these tables, not used yet |
+| `pipelines/` | Ingestion stubs (NetSuite, 211, public data) |
 
 ## Data handling
 
-This repo must not contain real FTB data, client-level data, or credentials.
-`data/`, `*.csv`, `*.parquet`, and `.env` are git-ignored. The mockup uses invented numbers only.
+The GitHub repo is public. Model outputs are fine to commit; never commit feedback, client-level data or credentials.

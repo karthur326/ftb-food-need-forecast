@@ -9,3 +9,10 @@ data/
 *.csv
 *.parquet
 
+# Model runs and published figures are not sensitive and are tracked
+!model_runs/**/*.csv
+!actuals/*.csv
+
+# Staff feedback (names and notes) and built pages stay local
+feedback/
+output/

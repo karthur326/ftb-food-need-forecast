@@ -19,8 +19,8 @@ Table: `FTB.GOLD.FORECAST_OUTPUT` (see `sql/10_forecast_output.sql`)
 | `RUN_TS` | timestamp | When the model run was loaded |
 
 Open questions for FTB and the modeler:
-1. Geography (county, ZIP, tract)? Tract is the current ask; the mockup can show tract, ZIP or county.
-2. Horizon in years (mockup defaults to 5, selectable 1 to 10)?
+1. Geography (county, ZIP, tract)? The model emits tract and county (see model-output.md).
+2. Horizon in years (the model emits 3; FTB asked for 5)?
 3. Which measure(s)?
 4. Which scenarios, if any?
 5. Interval definition (80%? 95%?).
